@@ -1,0 +1,986 @@
+// g_mn1.c -- the menu for editing teams: a list of all teams to choose from, and one of those that were edited
+
+#include "common.h"
+
+extern short SelectedContinent;
+extern short SetExtraTime;
+static short PutTheTeamIn(short SelectedTeam);
+static short Func_SelectTeam2(HOTSPOT_ITEM *HS_Ptr);
+static short Func_SelectTeam3(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Button1(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Button2(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Button3(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Button4(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Button5(HOTSPOT_ITEM *HS_Ptr);
+static void SetSelRowLeft(short x, short y, short w, short h, short tabrow);
+static void SetSelRowRight(short x, short y, short w, short h, short tabrow);
+static short Func_RemoveTeamRight(HOTSPOT_ITEM *HS_Ptr);
+static short Func_DeselectFriendlyTeamA(HOTSPOT_ITEM *HS_Ptr);
+static short Func_DeselectFriendlyTeamB(HOTSPOT_ITEM *HS_Ptr);
+static short Func_RestoreTeams(HOTSPOT_ITEM *HS_Ptr);
+static short Func_SelectTeam1(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Europe(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Asia(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Africa(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Americas(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Oceania(HOTSPOT_ITEM *HS_Ptr);
+static short Func_Back(HOTSPOT_ITEM *HS_Ptr);
+static short Func_ScrollUp(HOTSPOT_ITEM *HS_Ptr);
+static short Func_ScrollDn(HOTSPOT_ITEM *HS_Ptr);
+static void SetTableRowSpecial1(short x, short y, short w, short h, short tabrow);
+static void SetTableRowSpecial2(short x, short y, short w, short h, short tabrow);
+static short Func_ScrollSelectedUp(HOTSPOT_ITEM *HS_Ptr);
+static short Func_ScrollSelectedDn(HOTSPOT_ITEM *HS_Ptr);
+static short Func_RemoveTeamLeft(HOTSPOT_ITEM *HS_Ptr);
+static short Func_SaveTeams(HOTSPOT_ITEM *HS_Ptr);
+
+static short WorldCupTeams[4];
+static short TeamArray[6][217];
+static short CounterArray[6];
+static short StartTeam;
+static short Scroll;
+static short NumOfButtons;
+static short WorldGroup;
+static char String1[6][50];
+static short Counter;
+static short SelectedScroll;
+static short SelectCount;
+static short RightCount;
+static short MoveScroll;
+static char String2[40];
+static char String3[40];
+static short NumTeams;
+static short FriendFlag;
+static short SelectedRows;
+short EditedTeams[204];
+short SelectedEditTeam;
+static short TotalCount;
+short SavedOrNot;
+
+static MENU_ITEM Menu_ScrollTab[];
+static MENU_ITEM NoHotspots[];
+
+/*
+================
+CheckTeamsHaveBeenEdited
+
+Compares the names of the players of the edited teams with those before the changes, and takes teams out of EditedTeams that are the same again.
+Returns 1 when the last team that it looked at has changed.
+================
+*/
+short CheckTeamsHaveBeenEdited(void)
+{
+    short i;
+    short j;
+    bool Flag;    // BUG: only the last team in the list counts, and with an empty list there is no value
+
+    for (i = 0; i < 204; i++) {
+        if (EditedTeams[i] != TEAM_NONE) {
+            Flag = FALSE;
+            for (j = 0; j < 23; j++) {
+                if (strcmp(KOTeamTable[EditedTeams[i]].Player[j].Name,
+                        TempKOTeamTable[EditedTeams[i]].Player[j].Name) != 0) {
+                    Flag = TRUE;
+                }
+            }
+            if (!Flag) {
+                EditedTeams[i] = TEAM_NONE;
+            }
+        }
+    }
+    if (Flag) {
+        return TRUE;
+    }
+    return FALSE;
+}
+
+/*
+================
+Init_G_MN1
+
+Fills the list of the teams of the chosen continent, with a mark at those that were edited, and the list of the edited teams
+================
+*/
+void Init_G_MN1(void)
+{
+    short i;
+    short j;
+    short TeamIndex;
+    short TeamIndex2;
+
+    if (IsItNewMenu()) {
+        EmployButton(BUTTON_TRIANGLE, Func_Back);
+
+        EmployButton(BUTTON_R1, Func_ScrollUp);
+        EmployButton(BUTTON_R2, Func_ScrollDn);
+
+        EmployButton(BUTTON_L1, Func_ScrollSelectedUp);
+        EmployButton(BUTTON_L2, Func_ScrollSelectedDn);
+
+        FriendFlag = 0;
+        KOTeam[0] = TEAM_NONE;
+        KOTeam[1] = TEAM_NONE;
+
+        for (i = 0; i < 4; i++) {
+            WorldCupTeams[i] = TEAM_NONE;
+        }
+
+        for (i = 0; i < 6; i++) {
+            CounterArray[i] = 0;
+            for (j = 0; j < 217; j++) {
+                TeamArray[i][j] = TEAM_NONE;
+            }
+        }
+        for (i = 0; i < 204; i++) {
+            WorldGroup = TeamNameTable[i].WorldGroup;
+
+            if (WorldGroup == 3) {
+                WorldGroup = 4;
+            }
+            TeamArray[WorldGroup][CounterArray[WorldGroup]] = i;
+            CounterArray[WorldGroup]++;
+        }
+
+        for (i = 0; i < 32; i++) {
+            if (i >= 217) {
+                printf("To many designer teams for array G_MN1");
+            }
+            // the skills of the first player are all 0 in a team that was never made
+            j = DesignerTeamTable[i].Player[0].Pace
+                    + DesignerTeamTable[i].Player[0].Stamina
+                    + DesignerTeamTable[i].Player[0].Resilience
+                    + DesignerTeamTable[i].Player[0].Power
+                    + DesignerTeamTable[i].Player[0].Keeping
+                    + DesignerTeamTable[i].Player[0].Tackling
+                    + DesignerTeamTable[i].Player[0].Passing
+                    + DesignerTeamTable[i].Player[0].Shooting;
+            if (j != 0 || strcmp(DesignerTeamTable[i].Name, BlankTeamName) != 0) {
+                TeamArray[3][CounterArray[3]] = i;
+                CounterArray[3]++;
+            }
+        }
+
+        StartTeam = 0;
+        Scroll = 0;
+        SelectedScroll = 0;
+        MoveScroll = 0;
+
+        NumTeams = -1;
+        Var1[2] = I_BlankIcon;
+        Var21[0] = -1;
+        Var21[1] = -1;
+    }
+
+    CheckTeamsHaveBeenEdited();
+
+    PCVar6[0] = GetTextAddr(-1);
+    PCVar6[1] = GetTextAddr(-1);
+    PCVar6[2] = GetTextAddr(-1);
+    PCVar6[3] = GetTextAddr(-1);
+    for (i = 0; i < 32; i++) {
+        PCVar5[i] = GetTextAddr(-1);
+        Var10[i] = I_SButIn;
+        Var11[i] = I_SButIn;
+        Var12[i] = I_BlankIcon;
+        Var16[i] = I_BlankIcon;
+    }
+
+    if (SelectedContinent == 0) {
+        Var2[0] = 76;
+        Var10[0] = I_SButIn1;
+    } else if (SelectedContinent == 1) {
+        Var2[0] = 77;
+        Var10[1] = I_SButIn1;
+    } else if (SelectedContinent == 2) {
+        Var2[0] = 78;
+        Var10[2] = I_SButIn1;
+    } else if (SelectedContinent == 4) {
+        Var2[0] = 79;
+        Var10[3] = I_SButIn1;
+    } else if (SelectedContinent == 5) {
+        Var2[0] = 80;
+        Var10[4] = I_SButIn1;
+    }
+
+    TablePtr2 = NoHotspots;
+    TablePtr4 = NoHotspots;
+    TablePtr3 = NoHotspots;
+
+    Var1[0] = B_RingB1;
+
+    if (SelectedContinent != 3) {
+        AlphaSortTeams(TeamArray[SelectedContinent], CounterArray[SelectedContinent], 0);
+    } else {
+        AlphaSortTeams(TeamArray[SelectedContinent], CounterArray[SelectedContinent], 1);
+    }
+
+    Counter = 0;
+    for (i = 0; i < 12; i++) {
+        if (SelectedContinent != 3) {
+            if (TeamArray[SelectedContinent][Counter + StartTeam + Scroll] != TEAM_NONE) {
+                PCVar1[i] = TeamNameTable[TeamArray[SelectedContinent][Counter + StartTeam + Scroll]].Name;
+                Counter++;
+            } else {
+                PCVar1[i] = GetTextAddr(-1);
+            }
+        } else {
+            if (Counter + StartTeam + Scroll < CounterArray[SelectedContinent]) {
+                PCVar1[i] = DesignerTeamTable[TeamArray[SelectedContinent][Counter + StartTeam + Scroll]].Name;
+                Counter++;
+            } else {
+                PCVar1[i] = GetTextAddr(-1);
+            }
+
+            if (Counter + StartTeam + Scroll + 12 < CounterArray[SelectedContinent]) {
+                PCVar2[i] = DesignerTeamTable[TeamArray[SelectedContinent][Counter + StartTeam + Scroll + 12]].Name;
+                Counter++;
+            } else {
+                PCVar2[i] = GetTextAddr(-1);
+            }
+            if (Counter + StartTeam + Scroll + 24 < CounterArray[SelectedContinent]) {
+                PCVar4[i] = DesignerTeamTable[TeamArray[SelectedContinent][Counter + StartTeam + Scroll + 24]].Name;
+                Counter++;
+            } else {
+                PCVar4[i] = GetTextAddr(-1);
+            }
+        }
+    }
+
+    if (CounterArray[SelectedContinent] % 12 != 0) {
+        NumOfButtons = CounterArray[SelectedContinent] / 12 + 1;
+    } else {
+        NumOfButtons = CounterArray[SelectedContinent] / 12;
+    }
+
+    for (i = 0; i < NumOfButtons; i++) {
+        if (i >= 6) {
+            ExitPrintf("i is to Big for String1[],G_MN1");
+        }
+        TeamIndex = TeamArray[SelectedContinent][i * 12];
+        TeamIndex2 = TeamArray[SelectedContinent][i * 12 + 11];
+        if (TeamIndex2 == TEAM_NONE) {
+            for (j = 0; j < 12; j++) {
+                TeamIndex2 = TeamArray[SelectedContinent][i * 12 + 11 - j];
+                if (TeamIndex2 != TEAM_NONE) {
+                    break;
+                }
+            }
+        }
+        sprintf(String1[i], "%c%c - %c%c", TeamNameTable[TeamIndex].Name[0], TeamNameTable[TeamIndex].Name[1],
+                TeamNameTable[TeamIndex2].Name[0], TeamNameTable[TeamIndex2].Name[1]);
+        PCVar3[i] = String1[i];
+    }
+
+    switch (StartTeam) {
+    case 0:
+        Var11[0] = I_SButIn1;
+        break;
+    case 12:
+        Var11[1] = I_SButIn1;
+        break;
+    case 24:
+        Var11[2] = I_SButIn1;
+        break;
+    case 36:
+        Var11[3] = I_SButIn1;
+        break;
+    case 48:
+        Var11[4] = I_SButIn1;
+        break;
+    default:
+        for (i = 0; i < 32; i++) {
+            Var11[i] = I_SButIn;
+        }
+        break;
+    }
+
+    SelectCount = 0;
+    TotalCount = 0;
+    RightCount = 0;
+
+    for (i = 0; i < 204; i++) {
+        if (EditedTeams[i] != TEAM_NONE) {
+            SelectCount++;
+            TotalCount++;
+        }
+
+        if (SelectCount > 12) {
+            TablePtr3 = Menu_ScrollTab;
+        } else {
+            TablePtr3 = NoHotspots;
+        }
+    }
+
+    TeamCounter = TotalCount;
+
+    if (MoveScroll == 1 && SelectCount > 12 && SelectCount > 24) {
+        SelectedScroll = 12;
+    } else if (MoveScroll == 1 && SelectCount > 12 && SelectCount > 24) {    // BUG: never true, there are at most 24 here
+        SelectedScroll = 24;
+    }
+
+    if (SelectedScroll < 0) {
+        SelectedScroll = 0;
+    }
+
+    AlphaSortTeams(EditedTeams, TotalCount, 0);
+
+    for (i = 0; i < 12; i++) {
+        if (TeamArray[SelectedContinent][i + StartTeam + Scroll] != TEAM_NONE) {
+            for (j = 0; j < 204; j++) {
+                if (TeamArray[SelectedContinent][i + StartTeam + Scroll] == EditedTeams[j]) {
+                    Var16[i] = I_SButIn1;
+                    break;
+                } else {
+                    Var16[i] = I_SButIn;
+                }
+            }
+        } else {
+            Var16[i] = I_BlankIcon;
+        }
+    }
+
+    for (i = 0; i < 12; i++) {
+        PCVar5[i] = GetTextAddr(-1);
+        Var12[i] = I_BlankIcon;
+    }
+
+    TeamIndex = 0;
+    for (j = 0; j < 204; j++) {
+        if (EditedTeams[j] != TEAM_NONE) {
+            PCVar5[TeamIndex] = TeamNameTable[EditedTeams[j + SelectedScroll]].Name;    // BUG: both tables have room for 32
+            Var12[TeamIndex] = I_SButIn;
+            TeamIndex++;
+        }
+    }
+
+    MoveScroll = 0;
+
+    if (TotalCount > 0) {
+        Var20[0] = 928;
+    } else {
+        Var20[0] = -1;
+    }
+}
+
+/*
+================
+PutTheTeamIn
+
+Opens the menu with the players' names for this team, unless there is no room in the list of edited teams
+================
+*/
+static short PutTheTeamIn(short SelectedTeam)
+{
+    if (PutInTakeOutEdited(SelectedTeam) != 0) {
+        return MENU_EXIT;
+    }
+    return MENU_REDRAW;
+}
+
+/*
+================
+TakeOutEditedTeam
+
+The team gets its first players back and leaves the list of edited teams. Returns 1 when it was in the list.
+================
+*/
+short TakeOutEditedTeam(short Team)
+{
+    short i;
+    short TakenThemOut;
+
+    TakenThemOut = 0;
+    memcpy(&KOTeamTable[Team], &TempKOTeamTable[Team], sizeof(Tstruct));
+
+    for (i = 0; i < 204; i++) {
+        if (EditedTeams[i] == Team) {
+            EditedTeams[i] = TEAM_NONE;
+            TakenThemOut = 1;
+            break;
+        }
+    }
+
+    if (TakenThemOut) {
+        for (; i < 203; i++) {
+            EditedTeams[i] = EditedTeams[i + 1];
+        }
+
+        EditedTeams[203] = TEAM_NONE;
+        return 1;
+    }
+
+    return 0;
+}
+
+/*
+================
+PutInTakeOutEdited
+
+Puts the team into the list of edited teams and chooses the menu with the players' names. Returns 0 when the list is full.
+================
+*/
+short PutInTakeOutEdited(short Team)
+{
+    short i;
+
+    for (i = 0; i < 204; i++) {
+        if (EditedTeams[i] == TEAM_NONE || EditedTeams[i] == Team) {
+            SelectedEditTeam = Team;
+            MoveScroll = 1;
+            EditedTeams[i] = Team;
+
+            MenuOption = MENU_S_MN10;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/*
+================
+Func_SelectTeam1
+
+The team in this line of the list was chosen for editing
+================
+*/
+static short Func_SelectTeam1(HOTSPOT_ITEM *HS_Ptr)
+{
+    short SelectedTeam;
+
+    SelectedTeam = HS_Ptr->HS_TabRowNum + StartTeam + Scroll;
+    SelectedTeam = TeamArray[SelectedContinent][SelectedTeam];
+
+    if (SelectedContinent == 3) {
+        SelectedTeam += TEAM_DESIGNER;
+    }
+    return PutTheTeamIn(SelectedTeam);
+}
+
+/*
+================
+Func_SelectTeam2
+
+The same for the second column of the list
+================
+*/
+static short Func_SelectTeam2(HOTSPOT_ITEM *HS_Ptr)
+{
+    short SelectedTeam;
+
+    SelectedTeam = HS_Ptr->HS_TabRowNum + Scroll + 12 + StartTeam;
+    SelectedTeam = TeamArray[SelectedContinent][SelectedTeam];
+
+    if (SelectedContinent == 3) {
+        SelectedTeam += TEAM_DESIGNER;
+    }
+    return PutTheTeamIn(SelectedTeam);
+}
+
+/*
+================
+Func_SelectTeam3
+
+The same for the third column of the list
+================
+*/
+static short Func_SelectTeam3(HOTSPOT_ITEM *HS_Ptr)
+{
+    short SelectedTeam;
+
+    SelectedTeam = HS_Ptr->HS_TabRowNum + Scroll + 24 + StartTeam;
+    SelectedTeam = TeamArray[SelectedContinent][SelectedTeam];
+
+    if (SelectedContinent == 3) {
+        SelectedTeam += TEAM_DESIGNER;
+    }
+    return PutTheTeamIn(SelectedTeam);
+}
+
+/*
+================
+Func_Europe
+
+Shows the teams of Europe from the first one on
+================
+*/
+static short Func_Europe(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedContinent = 0;
+    Scroll = 0;
+    StartTeam = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Asia
+================
+*/
+static short Func_Asia(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedContinent = 1;
+    Scroll = 0;
+    StartTeam = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Africa
+================
+*/
+static short Func_Africa(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedContinent = 2;
+    Scroll = 0;
+    StartTeam = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Americas
+================
+*/
+static short Func_Americas(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedContinent = 4;
+    Scroll = 0;
+    StartTeam = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Oceania
+================
+*/
+static short Func_Oceania(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedContinent = 5;
+    Scroll = 0;
+    StartTeam = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Back
+
+Goes back to the main menu. It asks first when changes haven't been saved.
+================
+*/
+static short Func_Back(HOTSPOT_ITEM *HS_Ptr)
+{
+    if (CheckTeamsHaveBeenEdited() == 1 && SavedOrNot == FALSE) {
+        static MachineHotspotT YesOrNoPrompt[3] = {
+            { 248, 296, 140, 30, 656, ALIGN_CENTRE, 0, 0 },
+            { 392, 296, 140, 30, 655, ALIGN_CENTRE, 0, 0 },
+            { 0, 0, 0, 0, -1, ALIGN_CENTRE, 0, 0 }
+        };
+
+        if (DoHotspotBox(GetTextAddr(2486), 0, YesOrNoPrompt) != 1) {
+            ReplaceCursorAt(390, 144);
+            return MENU_REDRAW;
+        }
+    }
+
+    MenuOption = MENU_A_MN1;
+    return MENU_EXIT;
+}
+
+/*
+================
+Func_Button1
+
+The first twelve teams of the continent
+================
+*/
+static short Func_Button1(HOTSPOT_ITEM *HS_Ptr)
+{
+    StartTeam = 0;
+    Scroll = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Button2
+
+The second twelve
+================
+*/
+static short Func_Button2(HOTSPOT_ITEM *HS_Ptr)
+{
+    StartTeam = 12;
+    Scroll = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Button3
+================
+*/
+static short Func_Button3(HOTSPOT_ITEM *HS_Ptr)
+{
+    StartTeam = 24;
+    Scroll = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Button4
+================
+*/
+static short Func_Button4(HOTSPOT_ITEM *HS_Ptr)
+{
+    StartTeam = 36;
+    Scroll = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_Button5
+================
+*/
+static short Func_Button5(HOTSPOT_ITEM *HS_Ptr)
+{
+    StartTeam = 48;
+    Scroll = 0;
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_ScrollUp
+
+One team up in the list of the continent
+================
+*/
+static short Func_ScrollUp(HOTSPOT_ITEM *HS_Ptr)
+{
+    Scroll--;
+    if (Scroll < 0) {
+        Scroll = 12;
+        StartTeam -= 12;
+
+        if (StartTeam < 0) {
+            StartTeam = 0;
+            Scroll = 0;
+        }
+    }
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_ScrollDn
+
+One team down in the list of the continent, as long as there are more
+================
+*/
+static short Func_ScrollDn(HOTSPOT_ITEM *HS_Ptr)
+{
+    Scroll++;
+
+    if (Scroll > 12) {
+        if (CounterArray[SelectedContinent] < Scroll + 12) {
+            Scroll--;
+        }
+    }
+    if (Scroll < 0) {
+        Scroll = 0;
+    }
+    return MENU_REDRAW;
+}
+
+/*
+================
+SetTableRowSpecial1
+
+The table of the continent has as many lines as teams were found for it, twelve at most
+================
+*/
+static void SetTableRowSpecial1(short x, short y, short w, short h, short tabrow)
+{
+    if (Counter > 12) {
+        SetMenuTableRows(12);
+    } else {
+        SetMenuTableRows(Counter);
+    }
+}
+
+/*
+================
+SetTableRowSpecial2
+
+The table of the edited teams has twelve lines at most
+================
+*/
+static void SetTableRowSpecial2(short x, short y, short w, short h, short tabrow)
+{
+    if (TotalCount > 12) {
+        SetMenuTableRows(12);
+    } else {
+        SetMenuTableRows(TotalCount);
+    }
+}
+
+/*
+================
+SetSelRowLeft
+================
+*/
+static void SetSelRowLeft(short x, short y, short w, short h, short tabrow)
+{
+    if (SelectCount < 12) {
+        SetMenuTableRows(SelectCount);
+    } else {
+        SetMenuTableRows(12);
+    }
+}
+
+/*
+================
+SetSelRowRight
+
+guess: for a second column of the edited teams. Nothing sets RightCount to anything but 0.
+================
+*/
+static void SetSelRowRight(short x, short y, short w, short h, short tabrow)
+{
+    if (RightCount < 12) {
+        SetMenuTableRows(RightCount);
+    } else if (!(TotalCount & 1)) {
+        SetMenuTableRows(12);
+    } else {
+        SetMenuTableRows(11);
+    }
+}
+
+/*
+================
+Func_ScrollSelectedUp
+
+One team up in the list of the edited teams
+================
+*/
+static short Func_ScrollSelectedUp(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedScroll--;
+
+    if (SelectedScroll < 0) {
+        SelectedScroll = 0;
+    }
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_ScrollSelectedDn
+
+One team down in the list of the edited teams, as long as there are more
+================
+*/
+static short Func_ScrollSelectedDn(HOTSPOT_ITEM *HS_Ptr)
+{
+    SelectedScroll++;
+
+    if (SelectCount - 12 < SelectedScroll) {
+        SelectedScroll--;
+    }
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_RemoveTeamLeft
+
+The team in this line of the list gets its first players back, after asking
+================
+*/
+static short Func_RemoveTeamLeft(HOTSPOT_ITEM *HS_Ptr)
+{
+    static MachineHotspotT YesOrNoPrompt[3] = {
+        { 248, 296, 140, 30, 656, ALIGN_CENTRE, 0, 0 },
+        { 392, 296, 140, 30, 655, ALIGN_CENTRE, 0, 0 },
+        { 0, 0, 0, 0, -1, ALIGN_CENTRE, 0, 0 }
+    };
+
+    if (DoHotspotBox(GetTextAddr(2491), 0, YesOrNoPrompt) == 0) {
+        return MENU_REDRAW;
+    }
+    if (EditedTeams[HS_Ptr->HS_TabRowNum + SelectedScroll] != TEAM_NONE) {
+        TakeOutEditedTeam(EditedTeams[HS_Ptr->HS_TabRowNum + SelectedScroll]);
+    }
+    ReplaceCursorAt(390, 144);
+
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_RemoveTeamRight
+
+The same for the second column of the list, without asking
+================
+*/
+static short Func_RemoveTeamRight(HOTSPOT_ITEM *HS_Ptr)
+{
+    if (EditedTeams[HS_Ptr->HS_TabRowNum * 2 + 1 + SelectedScroll] != TEAM_NONE) {
+        TakeOutEditedTeam(EditedTeams[HS_Ptr->HS_TabRowNum * 2 + 1 + SelectedScroll]);
+    }
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_DeselectFriendlyTeamA
+
+guess: a leftover of the choice of teams for a friendly match. No team is chosen here, so KOTeam[0] is TEAM_NONE.
+================
+*/
+static short Func_DeselectFriendlyTeamA(HOTSPOT_ITEM *HS_Ptr)
+{
+    PutTheTeamIn(KOTeam[0]);
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_DeselectFriendlyTeamB
+
+See Func_DeselectFriendlyTeamA()
+================
+*/
+static short Func_DeselectFriendlyTeamB(HOTSPOT_ITEM *HS_Ptr)
+{
+    PutTheTeamIn(KOTeam[1]);
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_RestoreTeams
+
+All teams get their first players back, after asking
+================
+*/
+static short Func_RestoreTeams(HOTSPOT_ITEM *HS_Ptr)
+{
+    static MachineHotspotT YesOrNoPrompt[3] = {
+        { 248, 296, 140, 30, 656, ALIGN_CENTRE, 0, 0 },
+        { 392, 296, 140, 30, 655, ALIGN_CENTRE, 0, 0 },
+        { 0, 0, 0, 0, -1, ALIGN_CENTRE, 0, 0 }
+    };
+
+    if (DoHotspotBox(GetTextAddr(2491), 0, YesOrNoPrompt) == 1) {
+        RestoreOriginalTeams();
+        ReplaceCursorAt(390, 144);
+        return MENU_REDRAW;
+    }
+    ReplaceCursorAt(390, 144);
+    return MENU_REDRAW;
+}
+
+/*
+================
+Func_SaveTeams
+
+Opens the menu of the memory card to save the edited teams
+================
+*/
+static short Func_SaveTeams(HOTSPOT_ITEM *HS_Ptr)
+{
+    S_MN0_LoadSaveFlag = S_MN0_SAVE;
+    S_MN0_ReturnMenu = 3;
+    S_MN0_FileType = FILE_TYPE_TEAMS;
+    SaveTheTeams();
+    SavedOrNot = TRUE;
+    MenuOption = MENU_S_MN0;
+    return MENU_EXIT;
+}
+
+static MENU_ITEM Menu_FriendlyTab1[] = {
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 2, NULL },
+    { M_TEXT_IMM, { { 124, 240, ALIGN_CENTRE, 0 } }, (void *) 152, NULL },
+    { M_TEXT_PTR_CPTR, { { 124, 200, ALIGN_CENTRE, 4 } }, &PCVar6[2], NULL },
+    { M_END, { { 0, 0, 0, 0 } }, NULL, NULL }
+};
+
+static MENU_ITEM Menu_FriendlyTab2[] = {
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 2, NULL },
+    { M_TEXT_IMM, { { 124, 240, ALIGN_CENTRE, 0 } }, (void *) 152, NULL },
+    { M_TEXT_PTR_CPTR, { { 124, 280, ALIGN_CENTRE, 4 } }, &PCVar6[3], NULL },
+    { M_END, { { 0, 0, 0, 0 } }, NULL, NULL }
+};
+
+static MENU_ITEM Menu_ScrollTab[] = {
+    { M_ICON_IMM, { { 76, 414, ALIGN_TOPLEFT, 0 } }, (void *) I_L1, NULL },
+    { M_ICON_IMM, { { 186, 414, ALIGN_TOPRIGHT, 0 } }, (void *) I_L2, NULL },
+    { M_END, { { 0, 0, 0, 0 } }, NULL, NULL }
+};
+
+static MENU_ITEM NoHotspots[] = { { M_END, { { 0, 0, 0, 0 } }, NULL, NULL } };
+
+static MENU_ITEM Menu_Tab1[] = {
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 1, NULL },
+    { M_FONTCOLOUR_IMM, { { 0, 0, 0, 2 } }, (void *) FCOL_White, NULL },
+    { M_TEXT_PTR_CPTR, { { 428, 0, ALIGN_LEFT, 4 } }, PCVar1, NULL },
+    { M_ICON_SPTR, { { 588, 0, ALIGN_LEFT, 2 } }, Var16, Func_SelectTeam1 },
+    { M_FONTCOLOUR_IMM, { { 0, 0, 0, 0 } }, (void *) FCOL_White, NULL },
+    { M_END, { { 0, 0, 0, 0 } }, NULL, NULL }
+};
+
+static MENU_ITEM Menu_Tab4[] = {
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 1, NULL },
+    { M_TEXT_PTR_CPTR, { { 34, 0, ALIGN_TOPLEFT, 4 } }, PCVar5, NULL },
+    { M_ICON_SPTR, { { 170, 0, ALIGN_TOPLEFT, 2 } }, Var12, Func_RemoveTeamLeft },
+    { M_END, { { 0, 0, 0, 0 } }, NULL, NULL }
+};
+
+MENU_ITEM Menu_G_MN1[] = {
+    { M_INIT, { { 0, 0, 0, 0 } }, Init_G_MN1, NULL },
+    { M_BACKGROUND_SPTR, { { 0, 0, 0, 0 } }, Var1, NULL },
+    { M_COMPLETE, { { 0, 0, 0, 0 } }, NULL, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 3, NULL },
+    { M_TEXT_SPTR, { { 35, 13, ALIGN_LEFT, 0 } }, Var21, NULL },
+    { M_TEXT_SPTR, { { 35, 384, ALIGN_LEFT, 0 } }, &Var21[1], NULL },
+    { M_TEXT_IMM, { { 320, 13, ALIGN_CENTRE, 0 } }, (void *) 945, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 2, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 1, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 3, NULL },
+    { M_TEXT_IMM, { { 230, 139, ALIGN_LEFT, 0 } }, (void *) 76, NULL },
+    { M_TEXT_IMM, { { 230, 189, ALIGN_LEFT, 0 } }, (void *) 77, NULL },
+    { M_TEXT_IMM, { { 230, 239, ALIGN_LEFT, 0 } }, (void *) 78, NULL },
+    { M_TEXT_IMM, { { 230, 289, ALIGN_LEFT, 0 } }, (void *) 79, NULL },
+    { M_TEXT_IMM, { { 230, 339, ALIGN_LEFT, 0 } }, (void *) 80, NULL },
+    { M_ICON_SPTR, { { 388, 142, ALIGN_LEFT, 0 } }, Var10, Func_Europe },
+    { M_ICON_SPTR, { { 388, 192, ALIGN_LEFT, 0 } }, &Var10[1], Func_Asia },
+    { M_ICON_SPTR, { { 388, 242, ALIGN_LEFT, 0 } }, &Var10[2], Func_Africa },
+    { M_ICON_SPTR, { { 388, 292, ALIGN_LEFT, 0 } }, &Var10[3], Func_Americas },
+    { M_ICON_SPTR, { { 388, 342, ALIGN_LEFT, 0 } }, &Var10[4], Func_Oceania },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 1, NULL },
+    { M_SPECIAL, { { 0, 0, 0, 0 } }, SetTableRowSpecial1, NULL },
+    { M_TABLE, { { 0, 97, 0, 26 } }, Menu_Tab1, NULL },
+    { M_SPECIAL, { { 0, 0, 0, 0 } }, SetTableRowSpecial2, NULL },
+    { M_TABLE, { { 0, 97, 0, 26 } }, Menu_Tab4, NULL },
+    { M_TABLE_PTR, { { 0, 0, 1, 0 } }, &TablePtr2, NULL },
+    { M_TABLE_PTR, { { 0, 0, 1, 0 } }, &TablePtr4, NULL },
+    { M_TABLE_PTR, { { 0, 0, 1, 0 } }, &TablePtr3, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 2, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 1, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 2, NULL },
+    { M_ICON_IMM, { { 290, 414, ALIGN_TOPLEFT, 0 } }, (void *) I_SButIn, Func_SaveTeams },
+    { M_TEXT_IMM, { { 320, 420, ALIGN_TOPLEFT, 0 } }, (void *) 17, NULL },
+    { M_FONT_IMM, { { 0, 0, 0, 0 } }, (void *) 1, NULL },
+    { M_ICON_IMM, { { 454, 414, ALIGN_TOPLEFT, 0 } }, (void *) I_R1, NULL },
+    { M_ICON_IMM, { { 564, 414, ALIGN_TOPRIGHT, 0 } }, (void *) I_R2, NULL },
+    { M_ICON_IMM, { { 60, 449, ALIGN_TOP, 0 } }, (void *) I_NTriangle, NULL },
+    { M_END, { { 320, 462, ALIGN_CENTRE, 0 } }, NULL, Func_NoExit }
+};

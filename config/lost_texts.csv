@@ -1,0 +1,8 @@
+file,address,text,evidence
+pmw/play.c,0x0029F988,STEVE PLEASE NOTE:sizeof(TacticKOBufferT) != sizeof(TacticBufferT),"no code reads it. It stands behind the text ""\n Duration = %d \n "" of SetupKickOff, so a test of the two sizes stood behind that call, which the compiler could decide by itself. Both types have the same size"
+ko/polyman.c,0x002A0AD0,"deskit prob, using default\n","no code reads it. It stands in front of the table of GetFakeKit's switch, and the records of GetFakeKit have two empty blocks: a call of printf that can't be reached"
+ko/stadium.c,0x002A0ED8,\STAD\MODELS\WORLD%dN.PS2;1,"no code reads it. It stands behind the text ""WORLD%d.PS2;1"" of InitStadiumDrawing and in front of those of its textures"
+ko/watch.c,0x002A1220,*** BallTexture %d ***\n,"no code reads it. It stands behind the texts of InitMiscGfxDrawing and in front of those of NewInGameMenusStartedByStraws9thMarch2002. InitWatch, which is between them, sets BallTexture, GoalPostStyle and NetTexture"
+ko/watch.c,0x002A1238,*** GoalPostStyle %d ***\n,as the one before it
+ko/watch.c,0x002A1258,*** NetTexture %d ***\n,as the one before it
+menus/menups2.c,0x0029E408,Price2str(): More than billions passed in ?!?,"no code reads it. It stands behind the text of DoSomeClearing and in front of the first ""%d"" of Price2Str, so a message stood early in that function, behind a test that the compiler could decide by itself. The largest int32 is only a little above two billions"
