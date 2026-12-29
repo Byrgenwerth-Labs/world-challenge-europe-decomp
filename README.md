@@ -115,8 +115,9 @@ The map and the figures count the code that this project decompiles: 568,928 of 
 |---|---|---|---|
 | Functions of the game that are assembly in the original | 5 | 676 | listed in `config/original_asm.csv` |
 | Libraries that come with the tools: Sony's, the C library, GCC's | 835 | 165,740 | part of every PS2 game |
-| Programs for the vector units |  | 4,016 | **not decompiled**; not C |
 | Without a name: the space between functions, and small pieces of the libraries |  | 4,904 |  |
+
+The programs for the vector units, 4,016 bytes, are here: 1 file in [`vu/`](vu), in the language of Sony's assembler. `python tools/vu.py check orig/SLES_508.52 vu` compares them with the original, and all are identical. The figures don't count them.
 
 [`config/left_out.csv`](config/left_out.csv) names every function of it.
 
