@@ -1,0 +1,91 @@
+file,bytes,linked,why
+complib/cups.c,10732,yes,
+complib/league.c,12908,yes,
+complib/wc_qual.c,9152,yes,
+complib/worldcup.c,6096,yes,
+disk.c,10220,no,1 functions are not in its object
+football.c,3276,no,.text: 2 of 828 words differ
+funcs.c,5520,no,3 functions are not in its object
+gamecode/animator.c,1336,yes,
+gamecode/extras.c,7088,yes,
+gamecode/game.c,1532,yes,
+gamecode/game_log.c,28056,no,.text: 7 of 7028 words differ
+gamecode/global.c,4916,no,1 functions are not in its object
+gamecode/global98.c,21948,no,.text: 10 of 5509 words differ
+gamecode/humans.c,23420,no,.text: 8 of 5874 words differ
+gamecode/keepers.c,36636,no,.text: 21 of 9185 words differ
+gamecode/ko4_ball.c,15916,no,1 functions are not in its object
+gamecode/manager3.c,372,yes,
+gamecode/players.c,37768,no,.text: 15 of 9481 words differ
+gamecode/tactics.c,15240,yes,
+gameinfo.c,132,yes,
+gfxlib/debug.c,292,yes,
+gfxlib/file.c,2516,yes,
+gfxlib/keyboard.c,8,yes,
+gfxlib/memory.c,5892,yes,
+gfxlib/ps2pad.c,1564,no,.text: 10 of 396 words differ
+gfxlib/timerint.c,776,yes,
+intro/audiodec.c,2332,yes,
+intro/disp.c,2100,yes,
+intro/fmv.c,1900,no,.text: 10 of 479 words differ
+intro/read.c,812,yes,
+intro/readbuf.c,256,yes,
+intro/strfile.c,924,yes,
+intro/vibuf.c,3916,yes,
+intro/videodec.c,1928,yes,
+intro/vobuf.c,440,yes,
+ko/initgame.c,12932,yes,
+ko/interact.c,1580,yes,
+ko/motions.c,1104,yes,
+ko/panmess.c,1220,yes,
+ko/polyman.c,30344,no,2 functions are not in its object
+ko/ps2cam.c,4892,yes,
+ko/ps2input.c,4136,yes,
+ko/ps2ware.c,2244,yes,
+ko/stadium.c,15784,no,2 functions are not in its object
+ko/vu0.c,1228,no,5 functions are not in its object
+ko/watch.c,15456,no,.rodata: 16 of 119 words differ; .text: 3 of 3883 words differ
+main.c,96,yes,
+menus/S_mn10.c,3720,yes,
+menus/S_mn9.c,3340,yes,
+menus/a_mn0.c,9880,no,.text: 36 of 2490 words differ
+menus/a_mn1.c,812,yes,
+menus/a_mn10.c,1904,yes,
+menus/a_mn12.c,1596,yes,
+menus/a_mn13.c,508,yes,
+menus/a_mn15.c,2276,yes,
+menus/a_mn2.c,624,yes,
+menus/a_mn20.c,3468,yes,
+menus/a_mn3.c,1636,yes,
+menus/a_mn4.c,7616,yes,
+menus/a_mn5.c,400,yes,
+menus/a_mn6.c,5956,yes,
+menus/exmenu.c,33608,yes,
+menus/g_mn0.c,1156,yes,
+menus/g_mn1.c,6092,no,.text: 35 of 1543 words differ
+menus/gfxdata.c,784,yes,
+menus/kittab.c,1968,yes,
+menus/m_mn0.c,164,yes,
+menus/m_mn10.c,5648,yes,
+menus/m_mn13.c,8040,no,1 functions are not in its object
+menus/m_mn20.c,2828,yes,
+menus/m_mn21.c,1492,yes,
+menus/m_mn25.c,5364,yes,
+menus/m_mn27.c,6204,yes,
+menus/m_mn28.c,5732,yes,
+menus/m_mn8.c,7404,no,1 functions are not in its object
+menus/m_mn9.c,3152,no,1 functions are not in its object
+menus/m_sndopt.c,704,yes,
+menus/machine.c,21720,no,.text: 37 of 5477 words differ
+menus/menucont.c,3312,no,1 functions are not in its object
+menus/menups2.c,12960,no,.rodata: 77 of 254 words differ; .text: 10 of 3260 words differ
+menus/mfunc.c,160,yes,
+menus/s_mn0.c,4168,no,.text: 7 of 1051 words differ
+menus/s_mn11.c,372,yes,
+menus/s_mn8.c,2020,no,.text: 13 of 519 words differ
+menus/w_mn0.c,708,yes,
+menutext.c,940,yes,
+newdisk.c,3404,yes,
+newfile.c,724,yes,
+pmw/play.c,8440,no,".rodata: 14 of 568 words differ; .text: 11 of 2111 words differ; PitchType: has no value here, but one in the original"
+sound.c,7664,yes,
