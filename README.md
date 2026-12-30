@@ -103,7 +103,7 @@ A function counts as matched when its length and every instruction are identical
 
 <!-- status:figures -->1,839 of 1,853 functions matched (99.24%), 547,048 of 568,928 bytes (96.15%).
 
-<!-- whole:figures -->With the libraries that the program contains: 1,839 of 2,688 functions (68.42%), 547,048 of 734,668 bytes (74.46%). [ByteMatch](https://bytematch.dev/Byrgenwerth-Labs/world-challenge-europe-decomp) shows these.
+<!-- whole:figures -->With the libraries that the program contains: 2,429 of 2,688 functions (90.36%), 638,808 of 734,464 bytes (86.98%). [ByteMatch](https://bytematch.dev/Byrgenwerth-Labs/world-challenge-europe-decomp) shows these.
 
 <!-- linked:figures -->Linked: 63 of 90 files, 228,464 of 569,604 bytes (40.11%), come out of the linker as they are in the original, with their constants and variables. [`config/linked.csv`](config/linked.csv) says why the others don't yet: a function is open, or variables stand in another order. `python tools/link.py --write` repeats it, after `tools/compare.py`. What this project doesn't have is known to the linker only by its address.
 
@@ -116,10 +116,12 @@ The map and the first line of figures count the code of `src/`: 568,928 of the 7
 | What | Functions | Bytes | |
 |---|---|---|---|
 | Functions of the game that are assembly in the original | 5 | 676 | listed in `config/original_asm.csv` |
-| Libraries that come with the tools: Sony's, the C library, GCC's | 835 | 165,740 | part of every PS2 game |
+| Libraries that come with the tools: Sony's, the C library, GCC's | 177 | 48,716 | part of every PS2 game |
 | Without a name: the space between functions, and small pieces of the libraries |  | 4,904 |  |
 
 The programs for the vector units, 4,016 bytes, are here: 1 file in [`vu/`](vu), in the language of Sony's assembler. `python tools/vu.py check orig/SLES_508.52 vu` compares them with the original, and all are identical. The figures don't count them.
+
+More of the program's code is in [`named/`](named), compared by the functions' names alone, because it has no debug info or isn't the studio's: those parts of Sony's libraries, of the C library (newlib) and of GCC's own functions that are solved in one of these projects and have exactly the same instructions here (`named/shared/`). Of its 658 functions 590 match (91,760 bytes), with everything they refer to; 68 still differ. `python tools/named.py` compiles and compares them, and [`config/named.csv`](config/named.csv) lists each with its state. These are first versions; the names of types, members, parameters and of some files are ours. The map doesn't count them; the figures with the libraries do. newlib and GCC's library are other people's work under their own licences: `named/shared/newlib/COPYING.NEWLIB`, `named/shared/newlib/COPYING.GCC` and the heads of the files.
 
 [`config/left_out.csv`](config/left_out.csv) names every function of it.
 
@@ -129,7 +131,7 @@ The programs for the vector units, 4,016 bytes, are here: 1 file in [`vu/`](vu),
 <details>
 <summary><b>What counts</b></summary>
 
-1,858 functions, 569,604 bytes, in 97 C files: all of the game's own code, five of them assembly. GCC's library, newlib and Sony's libraries are left out (NOTES.md, "What the executable holds").
+1,858 functions, 569,604 bytes, in 97 C files: all of the game's own code, five of them assembly. GCC's library, newlib and Sony's libraries are not among them; `named/` has a part of these (NOTES.md, "What the executable holds").
 
 </details>
 <details>
